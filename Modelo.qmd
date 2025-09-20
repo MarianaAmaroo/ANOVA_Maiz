@@ -1,0 +1,119 @@
+---
+title: "Modelo Maíz"
+---
+
+## Modelo de Maíz ANOVA
+
+Cargar librerias
+
+```{r}
+# Carga las librerías para usarlas
+library(ggplot2)
+library(dplyr)
+```
+
+Cargar los datos para el ANOVA
+
+```{r}
+
+#Cargar base de datos 
+# Definir la ruta de tu archivo.
+ruta_archivo <- "C:\\Users\\52462\\OneDrive\\Documentos\\Modelo\\Modelo\\DataSet.csv"
+
+
+# Leer el archivo y guardar en la variable 'mi_dataset'
+
+mi_dataset <- read.csv(ruta_archivo)
+
+# confirmar que se cargó correctamente
+head(mi_dataset)
+```
+
+Análisis de varianza ANOVA para ver si el genotipo, el ambiente o su combinción tienen algún efecto en el rendimiento
+
+### Preparar los datos
+
+Acomodar los títulos para poder determinar las columnas de Genotipo y Ambiente
+
+```{r}
+# Convertir las variables a factores
+mi_dataset$Genotipo <- as.factor(mi_dataset$Genotipo)
+mi_dataset$Ambiente <- as.factor(mi_dataset$Ambiente)
+
+# verificar la estructura de los datos
+str(mi_dataset)
+
+```
+
+### Realizar el ANOVA
+
+```{r}
+# Crear el modelo de ANOVA
+# Analiza el Rendimiento en función del Genotipo, el Ambiente y su interacción
+modelo_anova <- aov(Rendimiento_t_ha ~ Genotipo * Ambiente, data = mi_dataset)
+
+# Mostrar el resumen de resultados del ANOVA
+summary(modelo_anova)
+```
+
+## Exportar Resultados a un CSV
+
+```{r}
+
+# Obtiene la tabla de resumen del ANOVA
+resumen_anova <- summary(modelo_anova)
+
+# Convierte la tabla a un formato de dataframe (tabla normal)
+tabla_anova_df <- as.data.frame(resumen_anova[[1]])
+
+# Agrega los nombres de las filas (los factores) como una columna propia
+tabla_anova_df <- cbind(Factor = rownames(tabla_anova_df), tabla_anova_df)
+
+# Guarda el dataframe en un archivo CSV en tu computadora
+# El archivo se llamará "resultados_anova.csv"
+write.csv(tabla_anova_df, "C:/Users/52462/OneDrive/Documentos/Modelo/Modelo/resultados_anova.csv", row.names = FALSE)
+
+```
+
+Boxplot de efectos principales para cada genotipo y cada ambiente del ANOVA
+
+```{r}
+# Gráfico para el efecto del Genotipo
+ggplot(mi_dataset, aes(x = Genotipo, y = Rendimiento_t_ha, fill = Genotipo)) +
+  geom_boxplot() + 
+  geom_jitter(width = 0.2, alpha = 0.5) +
+  labs(title = "Rendimiento por Genotipo",
+       x = "Genotipo",
+       y = "Rendimiento (t/ha)") +
+  theme_minimal() 
+
+# Gráfico para el efecto del Ambiente
+ggplot(mi_dataset, aes(x = Ambiente, y = Rendimiento_t_ha, fill = Ambiente)) +
+  geom_boxplot() +
+  geom_jitter(width = 0.2, alpha = 0.5) +
+  labs(title = "Rendimiento por Ambiente",
+       x = "Ambiente",
+       y = "Rendimiento (t/ha)") +
+  theme_minimal()
+
+```
+
+Gráfico de la interacción
+
+```{r}
+# Primero, calculamos las medias para cada combinación
+datos_medias <- mi_dataset %>%
+  group_by(Genotipo, Ambiente) %>%
+  summarise(Rendimiento_Promedio = mean(Rendimiento_t_ha, na.rm = TRUE))
+
+# Ahora, creamos el gráfico
+ggplot(datos_medias, aes(x = Ambiente, y = Rendimiento_Promedio, group = Genotipo, color = Genotipo)) +
+  geom_line(linewidth = 1.2) + # Une los puntos con líneas
+  geom_point(size = 4) + # Dibuja los puntos de las medias
+  labs(title = "Gráfico de Interacción: Genotipo y Ambiente",
+       x = "Ambiente",
+       y = "Rendimiento Promedio (t/ha)",
+       color = "Genotipo") +
+  theme_classic()
+
+```
